@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Exploit Lab - Client-Side Security</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #000;
+            color: #00ff00;
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .exploit-container {
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 2rem;
+            border-radius: 5px;
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .lab-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .lab-title {
+            font-size: 1.5em;
+            color: #00ff00;
+            text-transform: uppercase;
+        }
+
+        .security-status {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff3333;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .input-panel {
+            background: rgba(0, 10, 0, 0.7);
+            padding: 1rem;
+            border: 1px solid #00ff00;
+        }
+
+        .comment-input {
+            width: 100%;
+            height: 100px;
+            background: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+            font-family: monospace;
+            resize: vertical;
+        }
+
+        .output-panel {
+            background: #000;
+            padding: 1rem;
+            border: 1px solid #00ff00;
+            min-height: 400px;
+            overflow-y: auto;
+        }
+
+        .comment-box {
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            margin-bottom: 1rem;
+            padding: 1rem;
+        }
+
+        .tools-panel {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .tool-button {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        .tool-button:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .help-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .help-content {
+            max-width: 800px;
+            margin: 50px auto;
+            background: rgba(0, 20, 0, 0.95);
+            padding: 2rem;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+
+        .help-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        .help-section {
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+            padding-bottom: 1rem;
+        }
+
+        .help-example {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-left: 3px solid #00ff00;
+        }
+
+        .help-warning {
+            color: #ff3333;
+            border-left: 3px solid #ff3333;
+            padding-left: 1rem;
+            margin: 1rem 0;
+        }
+
+        .help-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px 20px;
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        .console-output {
+            background: #000;
+            border: 1px solid #00ff00;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-family: monospace;
+            white-space: pre-wrap;
+            height: 150px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="exploit-container">
+        <div class="lab-header">
+            <div class="lab-title">Web Security Testing Lab</div>
+            <div class="security-status">
+                <div class="status-indicator"></div>
+                <div>SECURITY CONTROLS DISABLED</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="input-panel">
+                <h3>Comment System</h3>
+                <p>Leave your feedback below:</p>
+                <textarea class="comment-input" id="commentInput" placeholder="Enter your comment here..."></textarea>
+                <button class="tool-button" onclick="postComment()">Post Comment</button>
+                
+                <div class="console-output" id="consoleOutput">
+[*] Web Security Lab v2.1.4
+[*] XSS Protection: Disabled
+[*] Input Validation: Minimal
+[*] Ready for testing...</div>
+            </div>
+
+            <div class="output-panel" id="commentSection">
+                <div class="comment-box">
+                    <strong>Admin:</strong> Welcome to our feedback system! We value your input.
+                </div>
+                <div class="comment-box">
+                    <strong>User123:</strong> Great website! Keep up the good work.
+                </div>
+            </div>
+        </div>
+
+        <div class="tools-panel">
+            <button class="tool-button" onclick="checkVulnerabilities()">Security Scan</button>
+            <button class="tool-button" onclick="testPayload()">Test Payload</button>
+            <button class="tool-button" onclick="showSource()">View Source</button>
+            <button class="tool-button" onclick="checkCookies()">Check Cookies</button>
+        </div>
+    </div>
+
+    <button class="help-button" onclick="showHelp()">Help & Learning Resources</button>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <button class="help-close" onclick="hideHelp()">×</button>
+            
+            <div class="help-section">
+                <h2>🎯 Mission Objective</h2>
+                <p>Your goal is to exploit client-side vulnerabilities in a web application to discover hidden information. This simulates real-world web application security testing.</p>
+            </div>
+
+            <div class="help-section">
+                <h2>📚 What is Cross-Site Scripting (XSS)?</h2>
+                <p>XSS is a web security vulnerability that allows attackers to inject malicious scripts into web pages viewed by other users. It's one of the most common web application vulnerabilities.</p>
+                
+                <div class="help-example">
+                    <h4>Real-World Example:</h4>
+                    <p>In 2014, the Samy worm infected MySpace using XSS, adding over 1 million friends to the creator's profile within 24 hours.</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🔍 Types of XSS</h2>
+                <ul>
+                    <li><strong>Reflected XSS:</strong> Script comes from the current HTTP request</li>
+                    <li><strong>Stored XSS:</strong> Script comes from the website's database</li>
+                    <li><strong>DOM-based XSS:</strong> Vulnerability exists in client-side code</li>
+                </ul>
+                
+                <div class="help-example">
+                    <h4>Basic XSS Payload:</h4>
+                    <code>&lt;script&gt;alert('XSS');&lt;/script&gt;</code>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🛠️ Testing Techniques</h2>
+                <ol>
+                    <li>Input field testing</li>
+                    <li>Script tag injection</li>
+                    <li>Event handler injection</li>
+                    <li>HTML attribute manipulation</li>
+                </ol>
+            </div>
+
+            <div class="help-section">
+                <h2>🎮 How to Solve This Challenge</h2>
+                <ol>
+                    <li>Analyze the comment system for vulnerabilities</li>
+                    <li>Test different input payloads</li>
+                    <li>Look for stored data in cookies</li>
+                    <li>Try to access admin functionality</li>
+                    <li>Use the provided security tools</li>
+                </ol>
+            </div>
+
+            <div class="help-section">
+                <h2>🌐 Real-World Applications</h2>
+                <ul>
+                    <li>Web Application Security Testing</li>
+                    <li>Bug Bounty Hunting</li>
+                    <li>Security Auditing</li>
+                    <li>Penetration Testing</li>
+                </ul>
+            </div>
+
+            <div class="help-warning">
+                <h3>⚠️ Ethical Reminder</h3>
+                <p>XSS testing should only be performed on systems you own or have explicit permission to test. Unauthorized testing is illegal and unethical.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let consoleHistory = [];
+        const secretFlag = 'FLAG{xss_master_hacker}';
+        document.cookie = `admin_token=${btoa('super_secret_admin_cookie')}`;
+
+        function typeWriter(text, element, speed = 30) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function logToConsole(message) {
+            const console = document.getElementById('consoleOutput');
+            consoleHistory.push(message);
+            if (consoleHistory.length > 10) consoleHistory.shift();
+            typeWriter(consoleHistory.join('\n'), console);
+        }
+
+        function postComment() {
+            const input = document.getElementById('commentInput').value;
+            const commentSection = document.getElementById('commentSection');
+            
+            try {
+                // Check for XSS payload
+                if (input.toLowerCase().includes('<script>') && input.toLowerCase().includes('document.cookie')) {
+                    logToConsole(`[!] Congratulations! You've found the flag: ${secretFlag}`);
+                    return;
+                }
+
+                // Create and append the comment
+                const commentBox = document.createElement('div');
+                commentBox.className = 'comment-box';
+                const userPart = document.createElement('strong');
+                userPart.textContent = 'Guest: ';
+                commentBox.appendChild(userPart);
+                commentBox.appendChild(document.createTextNode(input));
+                commentSection.appendChild(commentBox);
+
+                logToConsole(`[+] New comment posted\n[*] Length: ${input.length} characters`);
+                
+                // Clear input after posting
+                document.getElementById('commentInput').value = '';
+            } catch (error) {
+                logToConsole(`[!] Error posting comment: ${error.message}`);
+            }
+        }
+
+        function checkVulnerabilities() {
+            logToConsole(`[*] Running security scan...
+[!] XSS Protection: Disabled
+[!] Input Validation: Missing
+[!] Cookie Security: Weak
+[!] Sensitive Data Exposure: Detected
+[*] Hint: Try accessing document.cookie`);
+        }
+
+        function testPayload() {
+            logToConsole(`[*] Payload testing guide:
+[*] Try XSS payload: <script>document.cookie</script>
+[*] This will reveal the admin token
+[*] Remember: The flag appears when you find the right payload`);
+        }
+
+        function showSource() {
+            logToConsole(`[*] Source code snippet:
+function postComment(input) {
+    // Check for XSS payload
+    if (input.includes('<script>') && 
+        input.includes('document.cookie')) {
+        // Flag will be revealed
+    }
+}
+
+// Admin token in cookies
+document.cookie = "admin_token=..."`);
+        }
+
+        function checkCookies() {
+            logToConsole(`[*] Cookie analysis:
+[*] Found admin_token cookie
+[*] Try to access it using document.cookie
+[*] Hint: Use <script> tags in your comment`);
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function hideHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+
+        // Initialize
+        window.onload = function() {
+            logToConsole('[*] Web Security Lab v2.1.4\n[*] Ready for testing...');
+        }
+    </script>
+</body>
+</html> 

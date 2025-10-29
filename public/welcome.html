@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to Digital Heist</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .welcome-message {
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 5px #00ff00;
+        }
+
+        .project-info {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            padding: 2rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+            text-align: left;
+        }
+
+        .acknowledgment {
+            background: rgba(0, 255, 0, 0.15);
+            border: 2px solid #00ff00;
+            padding: 2rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .acknowledgment p {
+            margin: 1rem 0;
+        }
+
+        .next-button {
+            background: transparent;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 2rem 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .next-button:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px #00ff00;
+        }
+
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .key-concepts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .concept-card {
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid #00ff00;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .concept-card h3 {
+            margin-bottom: 0.5rem;
+            color: #00ff00;
+        }
+    </style>
+</head>
+<body>
+    <canvas class="matrix-bg" id="matrix"></canvas>
+    <div class="container">
+        <h1>Welcome to Digital Heist</h1>
+        <div class="welcome-message" id="welcomeMessage">
+            <!-- Will be filled by JavaScript -->
+        </div>
+
+        <div class="project-info">
+            <h2>About This Project</h2>
+            <p>Digital Heist: The Hacker's Trail is a university cybersecurity project developed under the guidance of Madame Jarraya. This platform serves as an interactive learning environment where students can practice and enhance their cybersecurity skills through real-world scenarios.</p>
+
+            <div class="key-concepts">
+                <div class="concept-card">
+                    <h3>SQL Injection</h3>
+                    <p>Learn about database vulnerabilities and how to exploit them safely.</p>
+                </div>
+                <div class="concept-card">
+                    <h3>Steganography</h3>
+                    <p>Discover hidden data within images and files.</p>
+                </div>
+                <div class="concept-card">
+                    <h3>Cryptography</h3>
+                    <p>Understand encryption and decryption techniques.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="acknowledgment">
+            <h2>Special Thanks to Madame Jarraya</h2>
+            <p>We extend our heartfelt gratitude to Madame Jarraya for her exceptional dedication and guidance throughout this academic year. Her expertise in web development and her innovative teaching methods have not only made learning engaging but have also inspired us to explore the depths of web technologies.</p>
+            <p>Her commitment to excellence and her ability to break down complex concepts into understandable pieces has been instrumental in our understanding of web development principles. This project stands as a testament to her outstanding mentorship and her vision for practical, hands-on learning.</p>
+            <p>Thank you, Madame Jarraya, for empowering us with knowledge and preparing us for the challenges of the web development world.</p>
+        </div>
+
+        <button class="next-button" onclick="proceedToTutorial()">Continue to Tutorial</button>
+    </div>
+
+    <script>
+        // Matrix background effect
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+
+        for (let i = 0; i < columns; i++) {
+            drops[i] = 1;
+        }
+
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(draw, 33);
+
+        // Get user data and display welcome message
+        window.onload = function() {
+            const userData = JSON.parse(localStorage.getItem('userData'));
+            if (userData) {
+                const welcomeMessage = document.getElementById('welcomeMessage');
+                welcomeMessage.textContent = `Welcome, ${userData.name} | ${userData.field} | ${userData.role}`;
+            }
+        };
+
+        function proceedToTutorial() {
+            window.location.href = 'tutorial.html';
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

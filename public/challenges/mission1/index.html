@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shadow Protocol - Admin Access</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #000;
+            color: #00ff00;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .terminal-container {
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 2rem;
+            border-radius: 5px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+        }
+
+        .terminal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .terminal-title {
+            font-size: 1.5em;
+            color: #00ff00;
+        }
+
+        .terminal-status {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff00;
+            animation: blink 1s infinite;
+        }
+
+        .connection-info {
+            font-size: 0.8em;
+            color: #00cc00;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .login-container {
+            background: rgba(0, 10, 0, 0.7);
+            padding: 2rem;
+            border-radius: 5px;
+            margin-top: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #00ff00;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.8rem;
+            background: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+
+        .login-btn {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 0.8rem 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+
+        .login-btn:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+        }
+
+        .terminal-output {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: #000;
+            border: 1px solid #00ff00;
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+        }
+
+        .error-message {
+            color: #ff0000;
+            margin-top: 1rem;
+        }
+
+        .success-message {
+            color: #00ff00;
+            margin-top: 1rem;
+        }
+
+        .system-info {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 0.8em;
+            color: #00cc00;
+            text-align: right;
+        }
+
+        .hints-panel {
+            position: fixed;
+            right: -300px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 300px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 1rem;
+            transition: right 0.3s ease;
+        }
+
+        .hints-panel.active {
+            right: 0;
+        }
+
+        .hints-toggle {
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 0.5rem;
+            cursor: pointer;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.3);
+            animation: scan 3s linear infinite;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100vh); }
+        }
+
+        .security-info {
+            margin-top: 2rem;
+            padding: 1rem;
+            border: 1px solid #00ff00;
+            font-size: 0.9em;
+        }
+
+        .security-info h3 {
+            margin-bottom: 1rem;
+            color: #00ff00;
+        }
+
+        .security-info ul {
+            list-style: none;
+        }
+
+        .security-info li {
+            margin-bottom: 0.5rem;
+            color: #00cc00;
+        }
+
+        .attempts-counter {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            color: #00cc00;
+            font-size: 0.9em;
+        }
+
+        .help-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .help-content {
+            max-width: 800px;
+            margin: 50px auto;
+            background: rgba(0, 20, 0, 0.95);
+            padding: 2rem;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+
+        .help-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        .help-section {
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+            padding-bottom: 1rem;
+        }
+
+        .help-example {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-left: 3px solid #00ff00;
+        }
+
+        .help-warning {
+            color: #ff3333;
+            border-left: 3px solid #ff3333;
+            padding-left: 1rem;
+            margin: 1rem 0;
+        }
+
+        .help-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px 20px;
+            cursor: pointer;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="scanline"></div>
+    <canvas class="matrix-bg" id="matrixCanvas"></canvas>
+
+    <div class="terminal-container">
+        <div class="terminal-header">
+            <div class="terminal-title">SHADOW PROTOCOL - ADMIN ACCESS</div>
+            <div class="terminal-status">
+                <div class="status-indicator"></div>
+                <div class="connection-info">
+                    <div>CONNECTED: 192.168.1.1</div>
+                    <div>ENCRYPTION: AES-256</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="system-info">
+            <div>System: Shadow Protocol v2.1.4</div>
+            <div>Last Access: <span id="lastAccess">Never</span></div>
+            <div>Security Level: Maximum</div>
+        </div>
+
+        <div class="attempts-counter">
+            Login Attempts: <span id="attemptCount">0</span>/5
+        </div>
+
+        <div class="login-container">
+            <div class="form-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" placeholder="Enter administrator username">
+            </div>
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" placeholder="Enter secure password">
+            </div>
+            <button class="login-btn" onclick="attemptLogin()">ACCESS SYSTEM</button>
+        </div>
+
+        <div class="terminal-output" id="output"></div>
+
+        <div class="security-info">
+            <h3>SYSTEM INFORMATION</h3>
+            <ul>
+                <li>→ Database: MySQL 8.0.28</li>
+                <li>→ Authentication: Basic Auth</li>
+                <li>→ Session Timeout: 5 minutes</li>
+                <li>→ Max Login Attempts: 5</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="hints-panel" id="hintsPanel">
+        <div class="hints-toggle" onclick="toggleHints()">HINTS</div>
+        <h3>Mission Hints</h3>
+        <ul>
+            <li>→ Think about common database vulnerabilities</li>
+            <li>→ What happens when you use special characters?</li>
+            <li>→ Try to understand how the query is constructed</li>
+            <li>→ Remember: SQL queries can be manipulated</li>
+        </ul>
+    </div>
+
+    <button class="help-button" onclick="showHelp()">Help & Learning Resources</button>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <button class="help-close" onclick="hideHelp()">×</button>
+            
+            <div class="help-section">
+                <h2>🎯 Mission Objective</h2>
+                <p>Your goal is to bypass a login system by exploiting an SQL injection vulnerability. This simulates a real-world scenario where attackers attempt to gain unauthorized access to systems through poor input validation.</p>
+            </div>
+
+            <div class="help-section">
+                <h2>📚 What is SQL Injection?</h2>
+                <p>SQL Injection is a web security vulnerability that allows an attacker to interfere with the queries that an application makes to its database. It's one of the most common web hacking techniques.</p>
+                
+                <div class="help-example">
+                    <h4>Real-World Example:</h4>
+                    <p>In 2011, Sony Pictures was hacked using SQL injection, resulting in the theft of personal information of millions of users. The attack cost the company millions in damages and settlements.</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🔍 How SQL Injection Works</h2>
+                <p>When a web application doesn't properly validate user input, attackers can inject malicious SQL code that changes the intended query's behavior.</p>
+                
+                <div class="help-example">
+                    <h4>Normal Login Query:</h4>
+                    <code>SELECT * FROM users WHERE username = 'input_username' AND password = 'input_password'</code>
+                    
+                    <h4>Malicious Input:</h4>
+                    <code>username: ' OR '1'='1</code>
+                    <code>password: anything</code>
+                    
+                    <h4>Resulting Query:</h4>
+                    <code>SELECT * FROM users WHERE username = '' OR '1'='1' AND password = 'anything'</code>
+                    <p>The condition '1'='1' is always true, bypassing the authentication.</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🛡️ Prevention Methods</h2>
+                <ul>
+                    <li>Use Prepared Statements</li>
+                    <li>Input Validation</li>
+                    <li>Parameterized Queries</li>
+                    <li>Escape Special Characters</li>
+                    <li>Principle of Least Privilege</li>
+                </ul>
+                
+                <div class="help-example">
+                    <h4>Secure Code Example (PHP):</h4>
+                    <code>
+                        $stmt = $pdo->prepare('SELECT * FROM users WHERE username = ? AND password = ?');<br>
+                        $stmt->execute([$username, $password]);
+                    </code>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🎮 How to Solve This Challenge</h2>
+                <ol>
+                    <li>Analyze the login form and understand it's likely vulnerable to SQL injection</li>
+                    <li>Try common SQL injection patterns like:<br>
+                        - <code>' OR '1'='1</code><br>
+                        - <code>admin' --</code><br>
+                        - <code>' OR 1=1 --</code>
+                    </li>
+                    <li>Observe the error messages for clues about the database structure</li>
+                    <li>Use the provided tools to analyze the response patterns</li>
+                </ol>
+            </div>
+
+            <div class="help-section">
+                <h2>🌐 Real-World Applications</h2>
+                <ul>
+                    <li>Web Application Security Testing</li>
+                    <li>Penetration Testing</li>
+                    <li>Security Auditing</li>
+                    <li>Secure Development Practices</li>
+                </ul>
+            </div>
+
+            <div class="help-warning">
+                <h3>⚠️ Ethical Reminder</h3>
+                <p>The skills learned here should only be used on systems you have permission to test. Unauthorized testing is illegal and unethical.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Matrix rain effect
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%^&*';
+        const fontSize = 16;
+        const columns = canvas.width/fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+
+            for(let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                
+                if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(draw, 33);
+
+        // Terminal functionality
+        let attempts = 0;
+        const maxAttempts = 5;
+        const output = document.getElementById('output');
+        const attemptCounter = document.getElementById('attemptCount');
+
+        function typeWriter(text, element, speed = 50) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function attemptLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            attempts++;
+            attemptCounter.textContent = attempts;
+
+            if (attempts >= maxAttempts) {
+                typeWriter('[!] SECURITY ALERT: Maximum login attempts exceeded\n[!] System lockdown initiated\n[!] Please contact system administrator', output);
+                document.querySelector('.login-btn').disabled = true;
+                return;
+            }
+
+            // Simulate SQL query construction (visible in output for educational purposes)
+            const query = `SELECT * FROM users WHERE username='${username}' AND password='${password}'`;
+            
+            typeWriter(`[*] Attempting login...\n[*] Executing query: ${query}\n`, output);
+
+            // Check for SQL injection
+            if (username.toLowerCase().includes("' or '1'='1") || 
+                password.toLowerCase().includes("' or '1'='1")) {
+                setTimeout(() => {
+                    typeWriter(`[+] Authentication bypass successful!\n[+] Welcome, Administrator\n[+] FLAG{sql_injection_master}`, output);
+                    document.querySelector('.login-btn').style.backgroundColor = '#00ff00';
+                    document.querySelector('.login-btn').style.color = '#000';
+                }, 1500);
+            } else {
+                setTimeout(() => {
+                    typeWriter('[!] Access Denied\n[!] Invalid credentials', output);
+                }, 1500);
+            }
+        }
+
+        function toggleHints() {
+            document.getElementById('hintsPanel').classList.toggle('active');
+        }
+
+        // Update last access time
+        document.getElementById('lastAccess').textContent = new Date().toLocaleString();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Initial terminal message
+        typeWriter('[*] Shadow Protocol Terminal v2.1.4\n[*] Secure Connection Established\n[*] Waiting for authentication...', output);
+
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function hideHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html> 

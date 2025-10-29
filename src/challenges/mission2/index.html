@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Shadow Protocol - Image Analysis</title>
+    <style>
+        body {
+            background: #0a0a0a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .terminal {
+            background: #000;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            margin-top: 50px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .terminal-header {
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .image-container {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .target-image {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #00ff00;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .target-image:hover {
+            transform: scale(1.02);
+        }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #00ff00;
+            color: #000;
+        }
+
+        #output {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #333;
+            min-height: 100px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+        }
+
+        .typing {
+            overflow: hidden;
+            white-space: nowrap;
+            border-right: 2px solid #00ff00;
+            animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
+        }
+
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #00ff00 }
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal">
+        <div class="terminal-header">
+            <h2 class="typing">SHADOW PROTOCOL - IMAGE ANALYSIS TERMINAL</h2>
+        </div>
+
+        <div class="image-container">
+            <img src="target-image.jpg" alt="Suspicious Image" class="target-image" id="targetImage">
+        </div>
+
+        <div class="tools">
+            <button onclick="analyzeMetadata()">Analyze Metadata</button>
+            <button onclick="scanForHiddenData()">Scan for Hidden Data</button>
+            <button onclick="viewHexDump()">View Hex Dump</button>
+            <button onclick="extractStrings()">Extract Strings</button>
+        </div>
+
+        <div id="output"></div>
+    </div>
+
+    <script>
+        function typeWriter(text, element, speed = 50) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function analyzeMetadata() {
+            const output = document.getElementById('output');
+            typeWriter(`[+] Analyzing image metadata...
+[+] File: target-image.jpg
+[+] Created: 2024-04-20 15:30:22
+[+] Modified: 2024-04-20 15:45:13
+[+] Software: Shadow Protocol Image Processor v2.1
+[+] Comment: FLAG{found_in_bytes}
+[+] Author: REDACTED
+
+[!] WARNING: Suspicious metadata detected
+[!] Possible hidden information found`, output);
+        }
+
+        function scanForHiddenData() {
+            const output = document.getElementById('output');
+            typeWriter(`[+] Scanning for steganographic content...
+[+] Analyzing bit patterns...
+[+] Checking LSB data...
+[+] Processing image layers...
+
+[!] Hidden data detected in image
+[!] Requires special tools to extract
+[!] Try checking the metadata first`, output);
+        }
+
+        function viewHexDump() {
+            const output = document.getElementById('output');
+            typeWriter(`[+] Generating hex dump...
+0000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452
+0000010: 0000 0400 0000 0400 0806 0000 00c7 0c9c
+0000020: 464c 4147 7b66 6f75 6e64 5f69 6e5f 6279
+0000030: 7465 737d 7465 6d20 6669 6c65 7320 6578
+...
+[!] Large hex dump truncated
+[!] Interesting pattern found at offset 0x20`, output);
+        }
+
+        function extractStrings() {
+            const output = document.getElementById('output');
+            typeWriter(`[+] Extracting readable strings...
+[+] Minimum length: 4 characters
+[+] ASCII and Unicode strings:
+
+IHDR
+sRGB
+gAMA
+IDAT
+FLAG
+found
+bytes
+Shadow
+Protocol
+...
+
+[!] Multiple interesting strings found
+[!] Check other analysis tools for context`, output);
+        }
+
+        // Add image click handler
+        document.getElementById('targetImage').addEventListener('click', function() {
+            const output = document.getElementById('output');
+            typeWriter(`[+] Image properties:
+[+] Dimensions: 800x600
+[+] Format: JPEG
+[+] Size: 245.3 KB
+[+] Color depth: 24-bit
+
+[!] Try using the analysis tools above`, output);
+        });
+    </script>
+</body>
+</html> 

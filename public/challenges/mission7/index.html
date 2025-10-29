@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steganography Lab - Hidden Messages</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #000;
+            color: #00ff00;
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .stego-container {
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 2rem;
+            border-radius: 5px;
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .lab-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .lab-title {
+            font-size: 1.5em;
+            color: #00ff00;
+            text-transform: uppercase;
+        }
+
+        .analysis-status {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .image-panel {
+            background: rgba(0, 10, 0, 0.7);
+            padding: 1rem;
+            border: 1px solid #00ff00;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .target-image {
+            width: 100%;
+            height: auto;
+            border: 1px solid #00ff00;
+            margin-bottom: 1rem;
+        }
+
+        .scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(0, 255, 0, 0.5);
+            animation: scan 2s linear infinite;
+            display: none;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(100%); }
+        }
+
+        .result-panel {
+            background: #000;
+            padding: 1rem;
+            border: 1px solid #00ff00;
+            height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .tools-panel {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .tool-button {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        .tool-button:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .help-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .help-content {
+            max-width: 800px;
+            margin: 50px auto;
+            background: rgba(0, 20, 0, 0.95);
+            padding: 2rem;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+
+        .help-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px 20px;
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        canvas {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="stego-container">
+        <div class="lab-header">
+            <div class="lab-title">Steganography Laboratory</div>
+            <div class="analysis-status">
+                <div class="status-indicator"></div>
+                <div>ANALYSIS TOOLS READY</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="image-panel">
+                <h3>Target Image</h3>
+                <canvas id="imageCanvas"></canvas>
+                <img id="targetImage" class="target-image" alt="Target Image">
+                <div class="scan-overlay" id="scanOverlay"></div>
+            </div>
+
+            <div class="result-panel" id="resultPanel">
+[*] Steganography Analysis System v2.1.4
+[*] Loading analysis tools...
+[*] LSB detection ready
+[*] Awaiting input...</div>
+        </div>
+
+        <div class="tools-panel">
+            <button class="tool-button" onclick="analyzeImage()">Analyze Image</button>
+            <button class="tool-button" onclick="extractLSB()">Extract LSB</button>
+            <button class="tool-button" onclick="checkMetadata()">Check Metadata</button>
+            <button class="tool-button" onclick="showHints()">Show Hints</button>
+        </div>
+    </div>
+
+    <button class="help-button" onclick="showHelp()">Help & Learning Resources</button>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <button class="help-close" onclick="hideHelp()">×</button>
+            
+            <div class="help-section">
+                <h2>🎯 Mission Objective</h2>
+                <p>Your goal is to find hidden messages within the provided image using steganography techniques. This simulates real-world data hiding and extraction scenarios.</p>
+            </div>
+
+            <div class="help-section">
+                <h2>📚 What is Steganography?</h2>
+                <p>Steganography is the practice of concealing messages or information within other non-secret text or data. In digital forensics, it's often used to hide data within images.</p>
+                
+                <div class="help-example">
+                    <h4>Real-World Example:</h4>
+                    <p>In 2010, Russian spies were discovered using steganography to hide secret messages within images posted on public websites.</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🔍 Common Techniques</h2>
+                <ul>
+                    <li><strong>LSB (Least Significant Bit):</strong> Hiding data in the least significant bits of pixel values</li>
+                    <li><strong>Metadata:</strong> Embedding information in image metadata</li>
+                    <li><strong>Color Manipulation:</strong> Altering specific color channels</li>
+                    <li><strong>Visual Patterns:</strong> Creating patterns visible under specific conditions</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h2>🛠️ Analysis Tools</h2>
+                <ol>
+                    <li>Image Analysis: Check for visual anomalies</li>
+                    <li>LSB Extraction: Extract hidden bits</li>
+                    <li>Metadata Analysis: Check file properties</li>
+                    <li>Pattern Recognition: Find hidden patterns</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const secretFlag = 'FLAG{stego_master_2024}';
+        let scanActive = false;
+
+        function generateImage() {
+            const canvas = document.getElementById('imageCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 400;
+            canvas.height = 300;
+
+            // Create gradient background
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, '#001100');
+            gradient.addColorStop(1, '#003300');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Add some random patterns
+            for (let i = 0; i < 100; i++) {
+                ctx.fillStyle = `rgba(0, ${Math.random() * 255}, 0, 0.1)`;
+                ctx.beginPath();
+                ctx.arc(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    Math.random() * 20,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+            }
+
+            // Add hidden text (visible in LSB)
+            ctx.fillStyle = 'rgba(0, 255, 0, 0.05)';
+            ctx.font = '20px monospace';
+            ctx.fillText(secretFlag, 50, 150);
+
+            // Convert to image
+            const image = document.getElementById('targetImage');
+            image.src = canvas.toDataURL();
+        }
+
+        function typeWriter(text, element, speed = 30) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function toggleScan(show) {
+            const overlay = document.getElementById('scanOverlay');
+            overlay.style.display = show ? 'block' : 'none';
+            scanActive = show;
+        }
+
+        function analyzeImage() {
+            const result = document.getElementById('resultPanel');
+            toggleScan(true);
+            
+            typeWriter(`[*] Analyzing image structure...
+[+] Image dimensions: 400x300px
+[+] Color depth: 24-bit
+[+] Compression: None
+[!] Detected unusual color patterns
+[!] Possible LSB manipulation
+[!] Recommend LSB extraction`, result);
+
+            setTimeout(() => toggleScan(false), 3000);
+        }
+
+        function extractLSB() {
+            const result = document.getElementById('resultPanel');
+            toggleScan(true);
+            
+            typeWriter(`[*] Extracting LSB data...
+[+] Scanning color channels
+[+] Found hidden pattern
+[+] Extracting text data
+[!] Found flag: ${secretFlag}
+[*] LSB extraction complete`, result);
+
+            setTimeout(() => toggleScan(false), 3000);
+        }
+
+        function checkMetadata() {
+            const result = document.getElementById('resultPanel');
+            toggleScan(true);
+            
+            typeWriter(`[*] Analyzing metadata...
+[+] Creation date: ${new Date().toISOString()}
+[+] Software: StegLab v2.1.4
+[+] Color space: RGB
+[!] No sensitive data in metadata
+[!] Try LSB extraction instead`, result);
+
+            setTimeout(() => toggleScan(false), 3000);
+        }
+
+        function showHints() {
+            const result = document.getElementById('resultPanel');
+            typeWriter(`[*] Analyzing available data...
+[!] Image contains embedded data
+[!] Check least significant bits
+[!] Look for patterns in green channel
+[!] Data appears to be text-based
+[!] Try LSB extraction tool`, result);
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function hideHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+
+        // Initialize when page loads
+        window.onload = generateImage;
+    </script>
+</body>
+</html> 

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Cracker - Hash Analysis Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #000;
+            color: #00ff00;
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .cracker-container {
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 2rem;
+            border-radius: 5px;
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .lab-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .lab-title {
+            font-size: 1.5em;
+            color: #00ff00;
+            text-transform: uppercase;
+        }
+
+        .cracker-status {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .hash-panel {
+            background: rgba(0, 10, 0, 0.7);
+            padding: 1rem;
+            border: 1px solid #00ff00;
+        }
+
+        .hash-input {
+            width: 100%;
+            background: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+            font-family: monospace;
+        }
+
+        .hash-display {
+            background: #000;
+            border: 1px solid #00ff00;
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: monospace;
+            overflow-wrap: break-word;
+        }
+
+        .result-panel {
+            background: #000;
+            padding: 1rem;
+            border: 1px solid #00ff00;
+            height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .tools-panel {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .tool-button {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        .tool-button:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .help-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .help-content {
+            max-width: 800px;
+            margin: 50px auto;
+            background: rgba(0, 20, 0, 0.95);
+            padding: 2rem;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+
+        .help-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px 20px;
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.2);
+            margin-top: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 50%;
+            background: #00ff00;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+        }
+    </style>
+</head>
+<body>
+    <div class="cracker-container">
+        <div class="lab-header">
+            <div class="lab-title">Password Cracking Laboratory</div>
+            <div class="cracker-status">
+                <div class="status-indicator"></div>
+                <div>CRACKING ENGINE READY</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="hash-panel">
+                <h3>Hash Analysis</h3>
+                <p>Target Hash:</p>
+                <div class="hash-display" id="targetHash">5f4dcc3b5aa765d61d8327deb882cf99</div>
+                <input type="text" class="hash-input" id="passwordInput" placeholder="Enter password to test..." onkeypress="checkEnter(event)">
+                <button class="tool-button" onclick="testPassword()">Test Password</button>
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <div class="result-panel" id="resultPanel">
+[*] Password Cracking System v2.1.4
+[*] Loading hash databases...
+[*] Rainbow tables ready
+[*] Awaiting input...</div>
+        </div>
+
+        <div class="tools-panel">
+            <button class="tool-button" onclick="analyzeHash()">Analyze Hash</button>
+            <button class="tool-button" onclick="checkCommon()">Check Common</button>
+            <button class="tool-button" onclick="bruteForce()">Brute Force</button>
+            <button class="tool-button" onclick="showHints()">Show Hints</button>
+        </div>
+    </div>
+
+    <button class="help-button" onclick="showHelp()">Help & Learning Resources</button>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <button class="help-close" onclick="hideHelp()">×</button>
+            
+            <div class="help-section">
+                <h2>🎯 Mission Objective</h2>
+                <p>Your goal is to crack a password hash using various techniques. This simulates real-world password recovery and hash analysis scenarios.</p>
+            </div>
+
+            <div class="help-section">
+                <h2>📚 What is Password Hashing?</h2>
+                <p>Password hashing is a one-way function that converts passwords into fixed-length strings. It's used to securely store passwords in databases.</p>
+                
+                <div class="help-example">
+                    <h4>Real-World Example:</h4>
+                    <p>The 2012 LinkedIn data breach exposed 6.5 million unsalted SHA-1 password hashes, leading to the development of better password storage practices.</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🔍 Common Hash Types</h2>
+                <ul>
+                    <li><strong>MD5:</strong> 32 characters, fast but insecure</li>
+                    <li><strong>SHA-1:</strong> 40 characters, deprecated</li>
+                    <li><strong>SHA-256:</strong> 64 characters, more secure</li>
+                    <li><strong>bcrypt:</strong> Variable length, includes salt</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h2>🛠️ Cracking Techniques</h2>
+                <ol>
+                    <li>Dictionary Attacks</li>
+                    <li>Rainbow Tables</li>
+                    <li>Brute Force</li>
+                    <li>Pattern Analysis</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const targetHash = '5f4dcc3b5aa765d61d8327deb882cf99'; // MD5 hash of 'password'
+        const secretFlag = 'FLAG{hash_cracker_expert}';
+
+        function typeWriter(text, element, speed = 30) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function checkEnter(e) {
+            if (e.key === 'Enter') {
+                testPassword();
+            }
+        }
+
+        function testPassword() {
+            const input = document.getElementById('passwordInput').value;
+            const result = document.getElementById('resultPanel');
+            
+            if (input.toLowerCase() === 'password') {
+                typeWriter(`[*] Testing password...
+[+] Hash match found!
+[+] Password cracked successfully
+[!] Congratulations! Flag: ${secretFlag}`, result);
+            } else {
+                typeWriter(`[*] Testing password...
+[-] No hash match found
+[*] Try analyzing the hash type first`, result);
+            }
+        }
+
+        function analyzeHash() {
+            const result = document.getElementById('resultPanel');
+            typeWriter(`[*] Analyzing hash structure...
+[+] Hash length: 32 characters
+[+] Character set: Hexadecimal [0-9a-f]
+[+] Hash type: MD5
+[!] Note: MD5 is a weak hash algorithm
+[!] Recommendation: Try common passwords`, result);
+        }
+
+        function checkCommon() {
+            const result = document.getElementById('resultPanel');
+            typeWriter(`[*] Checking common password list...
+[*] Comparing against top 10,000 passwords
+[+] Hash pattern matches common password
+[!] Try simple dictionary words
+[!] Common patterns: lowercase, no special chars`, result);
+        }
+
+        function bruteForce() {
+            const result = document.getElementById('resultPanel');
+            typeWriter(`[*] Starting brute force attack...
+[*] Character set: [a-z]
+[*] Testing length: 8 characters
+[+] Found pattern: all lowercase
+[!] Estimated time remaining: 2 minutes
+[!] Try dictionary attack first`, result);
+        }
+
+        function showHints() {
+            const result = document.getElementById('resultPanel');
+            typeWriter(`[*] Analyzing available data...
+[!] Hash type: MD5 (weak algorithm)
+[!] Pattern: Common English word
+[!] Length: 8 characters
+[!] No special characters used
+[!] Think about basic security practices`, result);
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function hideHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Whisper - Digital Forensics Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #000;
+            color: #00ff00;
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .forensics-container {
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 2rem;
+            border-radius: 5px;
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .lab-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .lab-title {
+            font-size: 1.5em;
+            color: #00ff00;
+            text-transform: uppercase;
+        }
+
+        .lab-status {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .image-panel {
+            background: rgba(0, 10, 0, 0.7);
+            padding: 1rem;
+            border-radius: 5px;
+            border: 1px solid #00ff00;
+        }
+
+        .image-container {
+            width: 100%;
+            height: 400px;
+            border: 1px solid #00ff00;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(0, 255, 0, 0.5);
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(400px); }
+        }
+
+        .tools-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tool-button {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tool-button:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .tool-button i {
+            font-size: 1.2em;
+        }
+
+        .analysis-panel {
+            background: #000;
+            padding: 1rem;
+            border: 1px solid #00ff00;
+            height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .analysis-panel::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .analysis-panel::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        .analysis-panel::-webkit-scrollbar-thumb {
+            background: #00ff00;
+        }
+
+        .hex-view {
+            font-family: monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        .metadata-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .metadata-table th,
+        .metadata-table td {
+            border: 1px solid #00ff00;
+            padding: 0.5rem;
+            text-align: left;
+        }
+
+        .metadata-table th {
+            background: rgba(0, 255, 0, 0.1);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.2);
+            margin-top: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 50%;
+            background: #00ff00;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+        }
+
+        .tool-info {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            font-size: 0.8em;
+            color: #00cc00;
+        }
+
+        .hints-panel {
+            position: fixed;
+            right: -300px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 300px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 1rem;
+            transition: right 0.3s ease;
+            z-index: 100;
+        }
+
+        .hints-panel.active {
+            right: 0;
+        }
+
+        .hints-toggle {
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 0.5rem;
+            cursor: pointer;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+
+        .help-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .help-content {
+            max-width: 800px;
+            margin: 50px auto;
+            background: rgba(0, 20, 0, 0.95);
+            padding: 2rem;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+
+        .help-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        .help-section {
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+            padding-bottom: 1rem;
+        }
+
+        .help-example {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-left: 3px solid #00ff00;
+        }
+
+        .help-warning {
+            color: #ff3333;
+            border-left: 3px solid #ff3333;
+            padding-left: 1rem;
+            margin: 1rem 0;
+        }
+
+        .help-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px 20px;
+            cursor: pointer;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="forensics-container">
+        <div class="lab-header">
+            <div class="lab-title">Digital Forensics Laboratory</div>
+            <div class="lab-status">
+                <div class="status-indicator"></div>
+                <div>SYSTEM ACTIVE</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="image-panel">
+                <div class="image-container">
+                    <img id="targetImage" src="suspicious.jpg" alt="Suspicious Image">
+                    <div class="scan-overlay"></div>
+                </div>
+                <div class="tools-panel">
+                    <button class="tool-button" onclick="analyzeMetadata()">
+                        <i>🔍</i> Analyze Metadata
+                    </button>
+                    <button class="tool-button" onclick="scanForHiddenData()">
+                        <i>🔬</i> Deep Scan Analysis
+                    </button>
+                    <button class="tool-button" onclick="viewHexDump()">
+                        <i>📊</i> Hex Viewer
+                    </button>
+                    <button class="tool-button" onclick="extractStrings()">
+                        <i>📝</i> String Extraction
+                    </button>
+                </div>
+            </div>
+
+            <div class="analysis-panel" id="output">
+                [*] Digital Forensics Lab v2.1.4
+                [*] System initialized
+                [*] Select a tool to begin analysis...
+            </div>
+        </div>
+
+        <div class="tool-info">
+            <div>Tool Version: DFL v2.1.4</div>
+            <div>Analysis Engine: Advanced</div>
+            <div>Processing Power: Maximum</div>
+        </div>
+    </div>
+
+    <div class="hints-panel" id="hintsPanel">
+        <div class="hints-toggle" onclick="toggleHints()">HINTS</div>
+        <h3>Analysis Tips</h3>
+        <ul>
+            <li>→ Check image metadata first</li>
+            <li>→ Look for hidden comments</li>
+            <li>→ Examine file properties</li>
+            <li>→ Pay attention to creation dates</li>
+        </ul>
+    </div>
+
+    <button class="help-button" onclick="showHelp()">Help & Learning Resources</button>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <button class="help-close" onclick="hideHelp()">×</button>
+            
+            <div class="help-section">
+                <h2>🎯 Mission Objective</h2>
+                <p>Your goal is to analyze a suspicious image using digital forensics techniques to uncover hidden information. This simulates real-world scenarios where investigators need to extract concealed data from digital media.</p>
+            </div>
+
+            <div class="help-section">
+                <h2>📚 What is Digital Image Forensics?</h2>
+                <p>Digital Image Forensics is the science of analyzing digital images to extract hidden information, verify authenticity, and recover modified or deleted data. It's a crucial skill in cybersecurity and law enforcement.</p>
+                
+                <div class="help-example">
+                    <h4>Real-World Example:</h4>
+                    <p>In 2019, cybersecurity researchers discovered malware instructions hidden within Twitter meme images. The malware would scan these images for commands hidden in the metadata and pixels.</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🔍 Common Analysis Techniques</h2>
+                <ol>
+                    <li><strong>Metadata Analysis:</strong> Examining EXIF data, comments, and other embedded information</li>
+                    <li><strong>Steganography:</strong> Finding data hidden within the image itself</li>
+                    <li><strong>Hex Analysis:</strong> Looking at raw binary data for hidden patterns</li>
+                    <li><strong>String Extraction:</strong> Finding readable text within binary data</li>
+                </ol>
+                
+                <div class="help-example">
+                    <h4>EXIF Data Example:</h4>
+                    <code>
+                    Camera: Canon EOS 5D<br>
+                    Date: 2024-03-15 14:30:22<br>
+                    GPS: 40.7128° N, 74.0060° W<br>
+                    Comment: [Hidden Message Here]
+                    </code>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🛠️ Tools of the Trade</h2>
+                <ul>
+                    <li><strong>ExifTool:</strong> Metadata viewer and editor</li>
+                    <li><strong>Steghide:</strong> Steganography tool</li>
+                    <li><strong>Binwalk:</strong> Firmware analysis tool</li>
+                    <li><strong>Strings:</strong> Text extraction utility</li>
+                    <li><strong>Hexdump:</strong> Binary data viewer</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h2>🎮 How to Solve This Challenge</h2>
+                <ol>
+                    <li>Start with metadata analysis - often the easiest place to hide data</li>
+                    <li>Look for unusual patterns or artifacts in the image</li>
+                    <li>Check file headers and footers using hex analysis</li>
+                    <li>Extract and analyze any embedded strings</li>
+                    <li>Pay attention to error messages and system responses</li>
+                </ol>
+            </div>
+
+            <div class="help-section">
+                <h2>🌐 Real-World Applications</h2>
+                <ul>
+                    <li>Digital Forensics Investigation</li>
+                    <li>Cybercrime Investigation</li>
+                    <li>Data Recovery</li>
+                    <li>Malware Analysis</li>
+                    <li>Counter-Intelligence</li>
+                </ul>
+                
+                <div class="help-example">
+                    <h4>Career Paths:</h4>
+                    <p>- Digital Forensics Analyst<br>
+                    - Malware Researcher<br>
+                    - Incident Response Specialist<br>
+                    - Cybersecurity Investigator</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>📝 Learning Objectives</h2>
+                <ul>
+                    <li>Understanding image file structures</li>
+                    <li>Learning metadata analysis techniques</li>
+                    <li>Practicing digital forensics methodology</li>
+                    <li>Developing investigative thinking</li>
+                </ul>
+            </div>
+
+            <div class="help-warning">
+                <h3>⚠️ Ethical Reminder</h3>
+                <p>Digital forensics skills should only be used legally and ethically. Always obtain proper authorization before analyzing any digital media.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function typeWriter(text, element, speed = 30) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function analyzeMetadata() {
+            const output = document.getElementById('output');
+            const metadata = `[*] Initiating metadata analysis...
+[*] Scanning file properties...
+
+METADATA ANALYSIS REPORT
+=======================
+File Name: suspicious.jpg
+Created: 2024-04-20 15:30:22
+Modified: 2024-04-20 15:45:13
+Size: 1.2 MB
+Format: JPEG
+Resolution: 1920x1080
+Color Depth: 24-bit
+Camera: Unknown
+Software: Shadow Protocol Image Processor
+Author: REDACTED
+Comment: FLAG{found_in_bytes}
+
+[!] Analysis complete
+[!] Suspicious comment detected in metadata`;
+
+            typeWriter(metadata, output);
+        }
+
+        function scanForHiddenData() {
+            const output = document.getElementById('output');
+            const scanResult = `[*] Initiating deep scan...
+[*] Analyzing bit patterns...
+[*] Checking steganographic signatures...
+[*] Examining color channels...
+
+SCAN RESULTS
+===========
+→ Hidden data detected in image
+→ Encrypted container found
+→ Multiple layers identified
+→ Suspicious patterns in LSB
+
+[!] Recommendation: Check metadata for decryption key`;
+
+            typeWriter(scanResult, output);
+        }
+
+        function viewHexDump() {
+            const output = document.getElementById('output');
+            const hexDump = `[*] Generating hex dump...
+[*] Processing file structure...
+
+OFFSET      0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
+00000000   FF D8 FF E0 00 10 4A 46 49 46 00 01 01 00 00 01
+00000010   00 01 00 00 FF DB 00 43 00 08 06 06 07 06 05 08
+00000020   07 07 07 09 09 08 0A 0C 14 0D 0C 0B 0B 0C 19 12
+00000030   13 0F 14 1D 1A 1F 1E 1D 1A 1C 1C 20 24 2E 27 20
+
+[*] Hex analysis complete
+[*] Suspicious patterns found at offset 0x20`;
+
+            typeWriter(hexDump, output);
+        }
+
+        function extractStrings() {
+            const output = document.getElementById('output');
+            const strings = `[*] Extracting readable strings...
+[*] Analyzing text patterns...
+
+EXTRACTED STRINGS
+================
+→ JFIF
+→ Adobe Photoshop
+→ Shadow Protocol
+→ Image Processor
+→ FLAG
+→ found_in_bytes
+→ ENCRYPTED
+→ SECURE_STORAGE
+→ END_DATA
+
+[!] Suspicious strings detected
+[!] Possible hidden data identified`;
+
+            typeWriter(strings, output);
+        }
+
+        function toggleHints() {
+            document.getElementById('hintsPanel').classList.toggle('active');
+        }
+
+        // Create a simple image with embedded text
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800;
+        canvas.height = 600;
+
+        // Create gradient background
+        const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        gradient.addColorStop(0, '#0a0a0a');
+        gradient.addColorStop(1, '#1a1a1a');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Add some matrix-like effects
+        ctx.font = '12px monospace';
+        ctx.fillStyle = '#00ff00';
+        for(let i = 0; i < 100; i++) {
+            const x = Math.random() * canvas.width;
+            const y = Math.random() * canvas.height;
+            ctx.fillText('01', x, y);
+        }
+
+        // Add the Shadow Protocol logo
+        ctx.font = '48px monospace';
+        ctx.fillStyle = '#00ff00';
+        ctx.textAlign = 'center';
+        ctx.fillText('SHADOW PROTOCOL', canvas.width/2, canvas.height/2);
+
+        // Set the generated image
+        document.getElementById('targetImage').src = canvas.toDataURL();
+
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function hideHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html> 

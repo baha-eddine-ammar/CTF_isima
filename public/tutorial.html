@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Heist - Tutorial</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .tutorial-section {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            padding: 2rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+        }
+
+        .tutorial-section h2 {
+            margin-bottom: 1rem;
+            color: #00ff00;
+        }
+
+        .mission-card {
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+
+        .mission-card h3 {
+            color: #00ff00;
+            margin-bottom: 1rem;
+        }
+
+        .code-example {
+            background: #000;
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+            font-family: monospace;
+            overflow-x: auto;
+        }
+
+        .next-button {
+            background: transparent;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 2rem auto;
+            display: block;
+            font-family: 'Courier New', monospace;
+        }
+
+        .next-button:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px #00ff00;
+        }
+
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .tip {
+            background: rgba(255, 255, 0, 0.1);
+            border-left: 4px solid #ffff00;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .warning {
+            background: rgba(255, 0, 0, 0.1);
+            border-left: 4px solid #ff0000;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <canvas class="matrix-bg" id="matrix"></canvas>
+    <div class="container">
+        <h1>Mission Training</h1>
+
+        <div class="tutorial-section">
+            <h2>Getting Started</h2>
+            <p>Welcome to your training, Agent. Before you begin your investigation into the Shadow Protocol breach, you need to understand the basic concepts and tools at your disposal.</p>
+            
+            <div class="tip">
+                <strong>Pro Tip:</strong> Always analyze the challenge description carefully. The hints you need are often hidden in plain sight.
+            </div>
+        </div>
+
+        <div class="tutorial-section">
+            <h2>Mission Types</h2>
+            
+            <div class="mission-card">
+                <h3>1. SQL Injection (Mission 1)</h3>
+                <p>Learn to exploit database vulnerabilities through SQL injection techniques.</p>
+                <div class="code-example">
+                    Example: ' OR '1'='1
+                </div>
+                <p>Key concepts:</p>
+                <ul>
+                    <li>Understanding SQL queries</li>
+                    <li>Input validation bypassing</li>
+                    <li>Authentication breaking</li>
+                </ul>
+            </div>
+
+            <div class="mission-card">
+                <h3>2. Steganography (Mission 2)</h3>
+                <p>Discover hidden data within images using various analysis tools.</p>
+                <p>Key tools:</p>
+                <ul>
+                    <li>Metadata Analysis</li>
+                    <li>Hidden Data Scanner</li>
+                    <li>Hex Viewer</li>
+                    <li>String Extractor</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="tutorial-section">
+            <h2>Flag Format</h2>
+            <p>All flags follow the format: FLAG{something_here}</p>
+            <div class="code-example">
+                Example: FLAG{sql_injection_master}
+            </div>
+            <div class="warning">
+                <strong>Important:</strong> Flags are case-sensitive. Submit them exactly as you find them.
+            </div>
+        </div>
+
+        <div class="tutorial-section">
+            <h2>General Tips</h2>
+            <ul>
+                <li>Take notes during your investigation</li>
+                <li>Pay attention to error messages</li>
+                <li>Look for patterns in the data</li>
+                <li>Think like a hacker - but act ethically</li>
+                <li>Use the provided tools effectively</li>
+            </ul>
+        </div>
+
+        <button class="next-button" onclick="startMissions()">Begin Missions</button>
+    </div>
+
+    <script>
+        // Matrix background effect
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+
+        for (let i = 0; i < columns; i++) {
+            drops[i] = 1;
+        }
+
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(draw, 33);
+
+        function startMissions() {
+            window.location.href = 'index.html';
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html> 

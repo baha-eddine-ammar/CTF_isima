@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Heist - Active Missions</title>
+    <link rel="stylesheet" href="/src/styles/main.css">
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            padding: 2rem;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .missions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            padding: 1rem;
+        }
+
+        .mission-card {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            border-radius: 8px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .mission-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .mission-description {
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .mission-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .difficulty {
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .Easy {
+            background: #004d00;
+        }
+
+        .Medium {
+            background: #4d4d00;
+        }
+
+        .Hard {
+            background: #4d0000;
+        }
+
+        .category {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .points {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="background-3d"></div>
+    <div class="container">
+        <h1 class="glitch-text">Active Missions</h1>
+        <div class="missions-grid" id="missionsGrid"></div>
+    </div>
+
+    <script type="module">
+        import challenges from './challenges.js';
+        import './js/effects.js';
+
+        // Mission solutions
+        const missionSolutions = {
+            1: {
+                title: "Backdoor Login Solution",
+                steps: [
+                    "The login form has a hidden backdoor mechanism",
+                    "Try using 'admin' as both username and password",
+                    "Alternatively, try leaving both fields empty and submitting",
+                    "The flag will be revealed after successful login"
+                ]
+            },
+            2: {
+                title: "Image Whisper Solution",
+                steps: [
+                    "The image contains hidden data using steganography",
+                    "Use the 'Analyze Metadata' tool to find clues",
+                    "Check the image's EXIF data for hidden information",
+                    "Use the 'Deep Scan Analysis' tool to reveal the hidden message",
+                    "The flag is embedded in the least significant bits of the image"
+                ]
+            },
+            3: {
+                title: "Source Code Mystery Solution",
+                steps: [
+                    "Inspect the page source code (Ctrl+U or Right-click -> View Source)",
+                    "Look for hidden comments or obfuscated JavaScript",
+                    "Check for base64 encoded strings",
+                    "Decode the hidden message to reveal the flag"
+                ]
+            },
+            4: {
+                title: "Network Analysis Solution",
+                steps: [
+                    "Use the packet capture tool to analyze network traffic",
+                    "Look for unusual patterns in the data packets",
+                    "Check for hidden messages in packet headers",
+                    "Reconstruct the data stream to find the flag"
+                ]
+            },
+            5: {
+                title: "Web Security Testing Solution",
+                steps: [
+                    "Test for common web vulnerabilities",
+                    "Try SQL injection in the search field",
+                    "Check for XSS vulnerabilities in the comment section",
+                    "The flag will be revealed after exploiting the vulnerability"
+                ]
+            },
+            6: {
+                title: "Password Cracker Solution",
+                steps: [
+                    "The hash is an MD5 hash of a common password",
+                    "Use the 'Analyze Hash' tool to confirm it's MD5",
+                    "Try common passwords like 'password', '123456', etc.",
+                    "The hash '5f4dcc3b5aa765d61d8327deb882cf99' is MD5 of 'password'",
+                    "Submit the correct password to get the flag"
+                ]
+            },
+            7: {
+                title: "Steganography Lab Solution",
+                steps: [
+                    "The image contains hidden data using LSB steganography",
+                    "Use the 'Extract LSB Data' tool to reveal hidden content",
+                    "Check the image's color channels for anomalies",
+                    "The flag is hidden in the least significant bits of the blue channel"
+                ]
+            }
+        };
+
+        function createMissionCard(mission) {
+            return `
+                <div class="mission-card">
+                    <div class="points">${mission.points} pts</div>
+                    <h2 class="mission-title glitch-text">${mission.title}</h2>
+                    <p class="mission-description">${mission.description}</p>
+                    <div class="mission-meta">
+                        <span class="difficulty ${mission.difficulty}">${mission.difficulty}</span>
+                        <span class="category">${mission.category}</span>
+                    </div>
+                    <a href="/challenges/mission${mission.id}/index.html" class="neon-button">Start Mission</a>
+                    <button class="truth-button" data-mission-id="${mission.id}">Truth</button>
+                    <div class="scan-line"></div>
+                </div>
+            `;
+        }
+
+        function createSolutionModal(missionId) {
+            const solution = missionSolutions[missionId];
+            if (!solution) return '';
+
+            return `
+                <div class="solution-modal">
+                    <div class="solution-content">
+                        <div class="solution-header">
+                            <h2 class="solution-title">${solution.title}</h2>
+                            <button class="close-button">Close</button>
+                        </div>
+                        <div class="solution-steps">
+                            ${solution.steps.map((step, index) => `
+                                <div class="solution-step">
+                                    <span class="step-number">Step ${index + 1}:</span>
+                                    <span class="step-content">${step}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayMissions() {
+            const missionsGrid = document.getElementById('missionsGrid');
+            missionsGrid.innerHTML = challenges.map(mission => createMissionCard(mission)).join('');
+
+            // Add event listeners for truth buttons
+            document.querySelectorAll('.truth-button').forEach(button => {
+                button.addEventListener('click', () => {
+                    const missionId = button.dataset.missionId;
+                    const modal = createSolutionModal(missionId);
+                    document.body.insertAdjacentHTML('beforeend', modal);
+                    
+                    const solutionModal = document.querySelector('.solution-modal');
+                    solutionModal.classList.add('active');
+
+                    // Close button functionality
+                    const closeButton = solutionModal.querySelector('.close-button');
+                    closeButton.addEventListener('click', () => {
+                        solutionModal.classList.remove('active');
+                        setTimeout(() => solutionModal.remove(), 300);
+                    });
+
+                    // Close on click outside
+                    solutionModal.addEventListener('click', (e) => {
+                        if (e.target === solutionModal) {
+                            solutionModal.classList.remove('active');
+                            setTimeout(() => solutionModal.remove(), 300);
+                        }
+                    });
+                });
+            });
+        }
+
+        // Initialize the display
+        displayMissions();
+    </script>
+</body>
+</html> 

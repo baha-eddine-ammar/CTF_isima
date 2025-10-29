@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Shadow Protocol - Login System</title>
+    <style>
+        body {
+            background: #0a0a0a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .terminal {
+            background: #000;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            margin-top: 50px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .terminal-header {
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        input {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #00ffff;
+            box-shadow: 0 0 5px rgba(0, 255, 255, 0.5);
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #00ff00;
+            color: #000;
+        }
+
+        #output {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #333;
+            min-height: 100px;
+            white-space: pre-wrap;
+        }
+
+        .typing {
+            overflow: hidden;
+            white-space: nowrap;
+            border-right: 2px solid #00ff00;
+            animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
+        }
+
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #00ff00 }
+        }
+
+        .error {
+            color: #ff0000;
+        }
+
+        .success {
+            color: #00ff00;
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal">
+        <div class="terminal-header">
+            <h2 class="typing">SHADOW PROTOCOL - SECURE ACCESS TERMINAL v1.0</h2>
+        </div>
+        
+        <div class="login-form">
+            <input type="text" id="username" placeholder="Username" autocomplete="off">
+            <input type="password" id="password" placeholder="Password" autocomplete="off">
+            <button onclick="attemptLogin()">LOGIN</button>
+        </div>
+
+        <div id="output"></div>
+    </div>
+
+    <script>
+        let attempts = 0;
+        const maxAttempts = 3;
+
+        function typeWriter(text, element, speed = 50) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function attemptLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const output = document.getElementById('output');
+
+            attempts++;
+
+            // Simulate SQL injection vulnerability
+            if (username.toLowerCase().includes("' or '1'='1") || 
+                password.toLowerCase().includes("' or '1'='1")) {
+                
+                // Success sequence
+                let successText = `[+] ACCESS GRANTED
+[+] Welcome, ADMIN
+[+] Accessing system files...
+[+] Extracting secure data...
+
+[!] WARNING: Unusual login pattern detected
+[!] Possible SQL injection detected
+[!] System compromised
+
+[+] Found flag: FLAG{sql_injection_master}
+
+[!] System will lock down in 10 seconds...`;
+                
+                typeWriter(successText, output, 50);
+                
+            } else {
+                if (attempts >= maxAttempts) {
+                    typeWriter(`[!] ERROR: Maximum login attempts exceeded\n[!] System lockdown initiated\n[!] Try using SQL injection to bypass...`, output, 50);
+                } else {
+                    typeWriter(`[!] ACCESS DENIED\n[!] Invalid credentials\n[!] Remaining attempts: ${maxAttempts - attempts}`, output, 50);
+                }
+            }
+        }
+
+        // Add enter key support
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                attemptLogin();
+            }
+        });
+    </script>
+</body>
+</html> 

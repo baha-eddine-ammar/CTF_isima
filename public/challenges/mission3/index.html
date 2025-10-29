@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Puzzle - Cryptanalysis Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #000;
+            color: #00ff00;
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .crypto-container {
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 2rem;
+            border-radius: 5px;
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .lab-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .lab-title {
+            font-size: 1.5em;
+            color: #00ff00;
+            text-transform: uppercase;
+        }
+
+        .encryption-status {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .message-panel {
+            background: rgba(0, 10, 0, 0.7);
+            padding: 1rem;
+            border-radius: 5px;
+            border: 1px solid #00ff00;
+        }
+
+        .encrypted-message {
+            background: #000;
+            border: 1px solid #00ff00;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            font-family: monospace;
+            height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .tools-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tool-button {
+            background: transparent;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tool-button:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .tool-button i {
+            font-size: 1.2em;
+        }
+
+        .analysis-panel {
+            background: #000;
+            padding: 1rem;
+            border: 1px solid #00ff00;
+            height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .frequency-chart {
+            width: 100%;
+            height: 200px;
+            border: 1px solid #00ff00;
+            margin-top: 1rem;
+            position: relative;
+        }
+
+        .chart-bar {
+            position: absolute;
+            bottom: 0;
+            background: rgba(0, 255, 0, 0.3);
+            width: 15px;
+            transition: height 0.3s ease;
+        }
+
+        .chart-label {
+            position: absolute;
+            bottom: -20px;
+            width: 15px;
+            text-align: center;
+            color: #00ff00;
+        }
+
+        .decryption-input {
+            background: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 0.5rem;
+            width: 100%;
+            margin-top: 1rem;
+            font-family: monospace;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.2);
+            margin-top: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 50%;
+            background: #00ff00;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+        }
+
+        .hints-panel {
+            position: fixed;
+            right: -300px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 300px;
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            padding: 1rem;
+            transition: right 0.3s ease;
+            z-index: 100;
+        }
+
+        .hints-panel.active {
+            right: 0;
+        }
+
+        .hints-toggle {
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 20, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 0.5rem;
+            cursor: pointer;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+
+        .cipher-info {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            font-size: 0.8em;
+            color: #00cc00;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <div class="crypto-container">
+        <div class="lab-header">
+            <div class="lab-title">Cryptanalysis Laboratory</div>
+            <div class="encryption-status">
+                <div class="status-indicator"></div>
+                <div>DECRYPTION SYSTEM ONLINE</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="message-panel">
+                <div class="encrypted-message" id="encryptedMessage">
+[ENCRYPTED MESSAGE START]
+Vg uby! Lbh'er qbvat jryy gb trg guvf sne. 
+Gur synt vf: SYNT{pelcgb_znfgre}
+Ohg lbh'yy unir gb qrpbqr vg svefg ;)
+[ENCRYPTED MESSAGE END]
+                </div>
+                <div class="tools-panel">
+                    <button class="tool-button" onclick="analyzeFrequency()">
+                        <i>📊</i> Frequency Analysis
+                    </button>
+                    <button class="tool-button" onclick="detectPattern()">
+                        <i>🔍</i> Pattern Detection
+                    </button>
+                    <button class="tool-button" onclick="bruteForce()">
+                        <i>🔨</i> Brute Force Attack
+                    </button>
+                    <button class="tool-button" onclick="showHistoricalCiphers()">
+                        <i>📚</i> Historical Ciphers
+                    </button>
+                </div>
+                <input type="text" class="decryption-input" placeholder="Enter decryption key or pattern..." id="decryptionInput">
+            </div>
+
+            <div class="analysis-panel" id="output">
+[*] Cryptanalysis System v2.1.4
+[*] Loading cipher databases...
+[*] Ready for analysis
+[*] Select a tool to begin decryption...</div>
+        </div>
+
+        <div class="cipher-info">
+            <div>System: Cryptanalysis Engine v2.1.4</div>
+            <div>Supported Ciphers: Classical, Modern</div>
+            <div>Processing Mode: Advanced</div>
+        </div>
+    </div>
+
+    <div class="hints-panel" id="hintsPanel">
+        <div class="hints-toggle" onclick="toggleHints()">HINTS</div>
+        <h3>Decryption Tips</h3>
+        <ul>
+            <li>→ Look for common patterns</li>
+            <li>→ Analyze letter frequency</li>
+            <li>→ Consider ROT ciphers</li>
+            <li>→ Check historical methods</li>
+        </ul>
+    </div>
+
+    <button class="help-button" onclick="showHelp()">Help & Learning Resources</button>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <button class="help-close" onclick="hideHelp()">×</button>
+            
+            <div class="help-section">
+                <h2>🎯 Mission Objective</h2>
+                <p>Your goal is to decrypt a message encoded with a classical cipher. This challenge simulates real-world scenarios where analysts need to break simple encryption schemes to recover information.</p>
+            </div>
+
+            <div class="help-section">
+                <h2>📚 What is Cryptography?</h2>
+                <p>Cryptography is the science of encoding and decoding messages to secure communication. It's fundamental to modern digital security, from HTTPS websites to encrypted messaging apps.</p>
+                
+                <div class="help-example">
+                    <h4>Real-World Example:</h4>
+                    <p>During World War II, the German Enigma machine used complex substitution ciphers. Breaking this code at Bletchley Park was crucial to the Allied victory and led to modern computer science.</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🔍 Types of Classical Ciphers</h2>
+                <ul>
+                    <li><strong>Caesar Cipher:</strong> Shifts letters by a fixed number</li>
+                    <li><strong>ROT13:</strong> Rotates letters by 13 positions</li>
+                    <li><strong>Substitution Cipher:</strong> Replaces each letter with another</li>
+                    <li><strong>Vigenère Cipher:</strong> Uses a keyword for multiple shifts</li>
+                </ul>
+                
+                <div class="help-example">
+                    <h4>Caesar Cipher Example:</h4>
+                    <p>Plain:  ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>
+                    Cipher: DEFGHIJKLMNOPQRSTUVWXYZABC<br>
+                    (Shift of 3)</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🛠️ Cryptanalysis Techniques</h2>
+                <ol>
+                    <li><strong>Frequency Analysis:</strong> Analyzing letter occurrence patterns</li>
+                    <li><strong>Pattern Recognition:</strong> Looking for repeated sequences</li>
+                    <li><strong>Known Plaintext:</strong> Using known message parts</li>
+                    <li><strong>Brute Force:</strong> Trying all possible keys</li>
+                </ol>
+                
+                <div class="help-example">
+                    <h4>English Letter Frequencies:</h4>
+                    <p>Most Common: E, T, A, O, I, N<br>
+                    Least Common: J, X, Q, Z</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>🎮 How to Solve This Challenge</h2>
+                <ol>
+                    <li>Use frequency analysis to identify the cipher type</li>
+                    <li>Look for patterns in the encrypted text</li>
+                    <li>Try common classical ciphers (especially ROT13)</li>
+                    <li>Use the provided tools to analyze the text</li>
+                    <li>Apply the correct decryption method</li>
+                </ol>
+            </div>
+
+            <div class="help-section">
+                <h2>🌐 Real-World Applications</h2>
+                <ul>
+                    <li>Security Research</li>
+                    <li>Code Breaking</li>
+                    <li>Data Protection</li>
+                    <li>Secure Communication</li>
+                </ul>
+                
+                <div class="help-example">
+                    <h4>Modern Applications:</h4>
+                    <p>- SSL/TLS for HTTPS<br>
+                    - End-to-end encryption in messaging<br>
+                    - Password hashing<br>
+                    - Digital signatures</p>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h2>📝 Learning Objectives</h2>
+                <ul>
+                    <li>Understanding basic cryptographic concepts</li>
+                    <li>Learning cryptanalysis techniques</li>
+                    <li>Practicing pattern recognition</li>
+                    <li>Developing problem-solving skills</li>
+                </ul>
+            </div>
+
+            <div class="help-warning">
+                <h3>⚠️ Security Note</h3>
+                <p>Classical ciphers are for learning purposes only. Modern encryption uses much more complex mathematical algorithms that are computationally secure.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function typeWriter(text, element, speed = 30) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function analyzeFrequency() {
+            const output = document.getElementById('output');
+            const analysis = `[*] Initiating frequency analysis...
+[*] Scanning encrypted text...
+
+FREQUENCY ANALYSIS REPORT
+========================
+Most common letters:
+1. 'g' (12.3%)
+2. 'r' (9.8%)
+3. 'v' (8.7%)
+4. 'b' (7.9%)
+5. 'h' (7.2%)
+
+Pattern detected: Consistent with ROT13
+Confidence: 87%
+
+[!] Recommendation: Try ROT13 decryption`;
+
+            typeWriter(analysis, output);
+        }
+
+        function detectPattern() {
+            const output = document.getElementById('output');
+            const patterns = `[*] Analyzing patterns...
+[*] Checking against known ciphers...
+
+PATTERN ANALYSIS REPORT
+======================
+→ Substitution pattern detected
+→ Single-character shift identified
+→ Consistent letter mapping found
+→ Matches classical cipher pattern
+
+[!] High probability: Caesar cipher variant
+[!] Suggested shift: 13 positions`;
+
+            typeWriter(patterns, output);
+        }
+
+        function bruteForce() {
+            const output = document.getElementById('output');
+            const bruteforce = `[*] Initiating brute force attack...
+[*] Testing all possible shifts...
+
+BRUTE FORCE RESULTS
+==================
+Testing ROT1... Failed
+Testing ROT2... Failed
+Testing ROT3... Failed
+...
+Testing ROT13... [!] MATCH FOUND
+...
+Testing ROT25... Failed
+
+[!] Successful pattern identified
+[!] Key = 13
+[!] Decryption possible`;
+
+            typeWriter(bruteforce, output);
+        }
+
+        function showHistoricalCiphers() {
+            const output = document.getElementById('output');
+            const history = `[*] Accessing cipher database...
+[*] Loading historical records...
+
+HISTORICAL CIPHERS
+=================
+→ Caesar Cipher (ROT-N)
+  - Invented: ~50 BCE
+  - Type: Substitution
+  - Key: Letter shift
+
+→ ROT13
+  - Modern variant of Caesar
+  - Fixed 13-letter shift
+  - Often used in puzzles
+
+[!] Current message matches ROT13 pattern
+[!] Try online ROT13 decoder`;
+
+            typeWriter(history, output);
+        }
+
+        function toggleHints() {
+            document.getElementById('hintsPanel').classList.toggle('active');
+        }
+
+        // Add event listener for decryption input
+        document.getElementById('decryptionInput').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                const input = this.value.toLowerCase();
+                if (input === 'rot13' || input === '13') {
+                    const output = document.getElementById('output');
+                    typeWriter(`[*] Applying ROT13 decryption...
+[*] Decryption successful!
+
+DECRYPTED MESSAGE:
+=================
+Hi you! You're doing well to get this far. 
+The flag is: FLAG{crypto_master}
+But you'll have to decode it first ;)
+
+[!] Flag format detected
+[!] Mission accomplished!`, output);
+                }
+            }
+        });
+
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function hideHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html> 
